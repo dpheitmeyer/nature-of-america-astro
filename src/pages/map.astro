@@ -1,19 +1,40 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { getCollection } from 'astro:content'
+import { getImage } from 'astro:assets';
+import { stampImages } from '@/utils/images.js';
 import 'leaflet/dist/leaflet.css';
 
+// Width (CSS pixels) of the thumbnail shown in each marker popup
+const POPUP_IMG_WIDTH = 200;
+
 const panes = await getCollection('panes');
-const markers = panes.map((p) => {
+
+// getImage() is the function form of <Image />: it runs the image through
+// Astro's pipeline (resize + webp + hashed filename) and returns the final
+// URL as a plain string, which we can hand to the client-side Leaflet code.
+// It is async, so we map to promises and await them all together.
+const markers = await Promise.all(panes.map(async (p) => {
+    const source = stampImages[`sn${p.data.sn}.png`];
+    const thumb = source
+        ? await getImage({
+            src: source,
+            width: POPUP_IMG_WIDTH,
+            densities: [1, 2], // also build a 2x version for retina screens
+            format: 'webp',
+          })
+        : null;
     return {
         lat: p.data.lat,
         lon: p.data.lon,
         title: p.data.title,
-        imgSrc: `/images/panes/sn${p.data.sn}.png`,
+        imgSrc: thumb?.src,                 // e.g. /_astro/sn3293.Ab12Cd.webp
+        imgSrcSet: thumb?.srcSet.attribute, // "…1x.webp 1x, …2x.webp 2x"
+        imgWidth: thumb?.attributes.width,
+        imgHeight: thumb?.attributes.height,
         id: p.id
     }
-})
-console.log(markers);
+}));
 ---
 
 <Layout pageTitle="First Issue Map">
@@ -61,7 +82,12 @@ mapMarkers.forEach((m)=> {
     allLats.push(m.lat);
     allLons.push(m.lon);
     let mapMarker = L.marker([m.lat, m.lon]).addTo(map);
-    mapMarker.bindPopup(`<a href="/panes/${m.id}/"><div class="marker-popup"><strong>${m.title}</strong><br/><img src="${m.imgSrc}" /></div></a>`);
+    // Only include the <img> if the build found an image for this pane.
+    // width/height let Leaflet size the popup before the image loads.
+    const img = m.imgSrc
+        ? `<img src="${m.imgSrc}" srcset="${m.imgSrcSet}" width="${m.imgWidth}" height="${m.imgHeight}" alt="Stamp pane for ${m.title}" />`
+        : '';
+    mapMarker.bindPopup(`<a href="/panes/${m.id}/"><div class="marker-popup"><strong>${m.title}</strong><br/>${img}</div></a>`);
 })
 console.log(allLats);
 const swCorner = [Math.min(...allLats) - 1, Math.min(...allLons) - 1 ];

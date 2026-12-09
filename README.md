@@ -71,7 +71,8 @@ See site.
 ## How I used AI
 
 - I used AI to get the text from images of the back of the stamp panes, including helping to format the the lists of flora and fauna.
-- I used AI to troubleshoot issues when I ran into errors, but I did so in tutor or pair mode so I fixed the issues myself.
+- I used AI in `map.astro` to create the logic for the `imgSrc` value for my popup images since I was using the Astro Images capability and couldn't refer to the image URL simply by name.
+- I used AI to troubleshoot otherh issues when I ran into errors, but I did so in tutor or pair mode so I fixed the issues myself.
 
 ## Reflection
 
